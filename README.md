@@ -1,58 +1,48 @@
-# M2H-MX: Multi-Task Semantic and Geometric Perception for Real-Time Monocular 3D Scene Graph Construction
+# M2H-MX
 
-This repository contains the public code release for **M2H-MX**, the monocular dense perception front end used in the ICRA 2026 paper:
+**Multi-Task Semantic and Geometric Perception for Real-Time Monocular 3D Scene Graph Construction**
 
-**M2H-MX: Multi-Task Semantic and Geometric Perception for Real-Time Monocular 3D Scene Graph Construction**
+M2H-MX is the dense monocular perception front end used in our ICRA 2026 work. It takes a single RGB image and predicts the signals needed by a metric-semantic mapping system: depth and semantic labels. During training, it also uses surface normals and edges as auxiliary tasks to make the shared representation sharper around geometry and object boundaries.
 
-M2H-MX predicts dense metric depth and semantic labels from monocular RGB frames. These predictions are integrated with IMU-assisted odometry in the Mono-Hydra++ real-time metric-semantic mapping pipeline for downstream 3D scene graph construction. Surface normals and edges are auxiliary training heads used to improve geometric and semantic consistency. At deployment, only depth and semantics are passed to Mono-Hydra++ or a compatible mapping backend. The network itself does not directly predict the scene graph.
+> Reliable robot autonomy requires spatial representations that ground semantic understanding in metric geometry.
+
+M2H-MX does not directly predict a 3D scene graph. It produces stronger dense evidence for Mono-Hydra++ or a compatible mapping backend, which then fuses predictions over time and builds the metric-semantic map and scene graph.
 
 ![M2H-MX deployed in the Mono-Hydra++ metric-semantic mapping pipeline](figures/mono_hydra_m2h_mx_pipeline.png)
 
-The figure above shows the deployment role of M2H-MX: monocular RGB is processed on the GPU to produce depth and semantics, while the CPU-side Mono-Hydra++ backend uses predicted depth, semantics, and IMU-assisted odometry to build the metric-semantic mesh and downstream 3D scene graph.
+## Highlights
 
-## Architecture
+- **Multi-task outputs:** depth/disparity, semantic segmentation, surface normals, and edges.
+- **Deployment outputs:** depth and semantics are passed to the mapping backend.
+- **Backbones:** `M2H-MX-L` uses DINOv3 ViT-Large; `M2H-MX-B` uses DINOv3 ViT-Base.
+- **Core design:** DINOv3 feature adaptation, token reassembly, register-guided Mamba decoding, task adaptors, cross-task mixing, and multi-scale convolutional attention.
+- **Datasets:** NYUDv2, ScanNet, and Cityscapes.
 
 ![M2H-MX network architecture](figures/m2h_mx_network_architecture.png)
 
-The released architecture combines:
+## NYUDv2 Results
 
-- DINOv3 encoder with Memory-Efficient Vision Transformer blocks and LoRA adaptation in the final transformer blocks.
-- Token reassembly and pyramid construction for dense prediction.
-- Register-Gated Mamba blocks for register-guided multi-scale decoding.
-- Task Adaptors for task-specific feature specialization.
-- Directed Cross-Task Mixing and Multi-Scale Convolutional Attention.
-- Dense heads for semantics, depth, surface normals, and edges.
+The table below follows the NYUDv2 comparison reported in the paper. M2H-MX-L improves over the strongest listed multi-task baseline, M2H, by **+4.06 mIoU** and reduces depth RMSE by **9.4%**.
 
-The mapping outputs are semantic logits and metric depth. NYUDv2 uses all four heads during training. Cityscapes and ScanNet use only depth and semantics, which are the outputs required by the spatial perception pipeline.
+| Method | Semantic mIoU ↑ | Depth RMSE ↓ |
+| --- | ---: | ---: |
+| TaskPrompter | 55.30 | 0.5152 |
+| MQTransformer | 54.84 | 0.5325 |
+| MTMamba | 55.82 | 0.5066 |
+| InvPT-B / MTPD-C | 54.86 | 0.5150 |
+| MLoRE | 55.96 | 0.5076 |
+| MTMamba++ | 57.01 | 0.4818 |
+| M2H | 61.54 | 0.4196 |
+| **M2H-MX-B** | **61.80** | **0.4170** |
+| **M2H-MX-L** | **65.60** | **0.3800** |
 
-## Model Variants
+Other paper results included in this release:
 
-- **M2H-MX-L**: DINOv3-ViT-L backbone, decoder width 256, Mamba state size 32, four register tokens, and 64 depth bins.
-- **M2H-MX-B**: DINOv3-ViT-B backbone with the same decoder, heads, and training protocol.
-
-Released configs are provided for NYUDv2, ScanNet, and Cityscapes. Cityscapes currently includes the large variant.
-
-## Paper Results
-
-Dense perception results from the paper:
-
-| Dataset | Variant | Semantic mIoU ↑ | Depth/Disparity RMSE ↓ |
-| --- | --- | ---: | ---: |
-| NYUDv2 | M2H-MX-B | 61.80 | 0.4170 |
-| NYUDv2 | M2H-MX-L | 65.60 | 0.3800 |
-| Cityscapes | M2H-MX-L | 82.28 | 3.89 |
-
-For ScanNet deployment, the paper uses a ScanNet25k-trained M2H-MX-L model with 76.10 mIoU and 0.2210 depth RMSE before integration into Mono-Hydra++. On the selected ScanNet sequences used in the paper, Mono-Hydra++ with M2H-MX reduces average ATE from 17.59 cm for monocular GO-SLAM to 6.91 cm.
-
-Runtime and complexity reported in the paper:
-
-| Variant | Active heads | Parameters (M) | GFLOPs |
-| --- | ---: | ---: | ---: |
-| M2H-MX-B | 4 | 134.26 | 322.67 |
-| M2H-MX-L | 2 | 332.03 | 371.76 |
-| M2H-MX-L | 4 | 353.53 | 491.91 |
-
-The asynchronous perception-to-mapping loop runs at 25-30 Hz at 640x480 on an RTX 4080 Super. TensorRT FP16 deployment on Jetson Orin NX 16 GB reaches 25.53 FPS at 192x256 with 39.02 ms mean GPU compute time.
+| Dataset | Variant | Result |
+| --- | --- | --- |
+| Cityscapes | M2H-MX-L | 82.28 mIoU, 3.89 disparity RMSE |
+| ScanNet25k | M2H-MX-L | 76.10 mIoU, 0.2210 depth RMSE |
+| ScanNet deployment | Mono-Hydra++ with M2H-MX | 6.91 cm average ATE on the selected ScanNet sequences |
 
 ## Installation
 
@@ -65,17 +55,37 @@ pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-Install a PyTorch build that matches your CUDA driver before running training or evaluation.
+Install a PyTorch build that matches your CUDA driver before training or evaluation.
+
+## Weights
+
+The GitHub repository does not store large `.pt` files. Public model-only weights are hosted on Hugging Face:
+
+```text
+https://huggingface.co/Bavantha11/m2h-mx
+```
+
+Download all released weights:
+
+```bash
+python3 scripts/download_weights.py --verify
+```
+
+The command creates this layout:
+
+```text
+weights/nyudv2/m2h_mx_l_nyudv2_weights.pt
+weights/nyudv2/m2h_mx_b_nyudv2_weights.pt
+weights/scannet/m2h_mx_l_scannet_weights.pt
+weights/scannet/m2h_mx_b_scannet_weights.pt
+weights/cityscapes/m2h_mx_l_cityscapes_weights.pt
+```
+
+These files are model state dictionaries only. Full training checkpoints are not required for evaluation; if you have one, place it under `checkpoints/` and pass `--full-checkpoint`.
 
 ## Datasets
 
-Supported datasets:
-
-- NYUDv2
-- ScanNet
-- Cityscapes
-
-Default roots are relative to the repository:
+Default dataset roots are relative to the repository:
 
 ```text
 data/NYUDv2
@@ -83,86 +93,48 @@ data/scannet
 data/cityscapes
 ```
 
-See [docs/dataset_layouts.md](docs/dataset_layouts.md) for expected folder layouts and split files.
-
-## Weights And Checkpoints
-
-Large `.pt`, `.pth`, `.ckpt`, and `.safetensors` files are intentionally excluded from Git. The public release assumes **model-only weights** are the distributed artifact, hosted separately on Hugging Face:
-
-```text
-https://huggingface.co/Bavantha11/m2h-mx
-```
-
-Download all released weights into the expected local layout with:
-
-```bash
-python3 scripts/download_weights.py --verify
-```
-
-The downloaded files are placed under `weights/` using the filenames documented in [weights/README.md](weights/README.md). These are plain model state dictionaries used for evaluation, fine-tuning, and downstream deployment.
-
-Full training checkpoints are optional internal artifacts because they are much larger and may include optimizer, scheduler, scaler, EMA state, and epoch metadata. If you have them, place them under `checkpoints/` and pass `--full-checkpoint`.
+See [docs/dataset_layouts.md](docs/dataset_layouts.md) for the expected folder layouts and split files.
 
 ## Evaluation
 
-Evaluate the released large NYUDv2 model after placing the weights:
+Set dataset roots first:
 
 ```bash
-python3 eval.py --dataset nyudv2 --backbone large --checkpoint auto
+export NYUDV2_ROOT=/path/to/NYUDv2
+export SCANNET_ROOT=/path/to/scannet
+export CITYSCAPES_ROOT=/path/to/cityscapes
 ```
 
-Other datasets:
+Evaluate the NYUDv2 models:
 
 ```bash
-python3 eval.py --dataset scannet --backbone large --checkpoint auto
-python3 eval.py --dataset scannet --backbone base --checkpoint auto
-python3 eval.py --dataset cityscapes --backbone large --checkpoint auto
+python3 eval.py --dataset nyudv2 --backbone large --data-root "$NYUDV2_ROOT" --checkpoint auto
+python3 eval.py --dataset nyudv2 --backbone base --data-root "$NYUDV2_ROOT" --checkpoint auto
 ```
 
-The `auto` path resolves to `weights/...` by default. To evaluate an optional full checkpoint instead:
+Evaluate all released configs:
 
 ```bash
-python3 eval.py --dataset nyudv2 --backbone large --checkpoint auto --full-checkpoint
+bash scripts/eval_all.sh --checkpoint auto
 ```
 
-Override the dataset root if your data lives elsewhere:
+`--checkpoint auto` resolves to the model-only files in `weights/`. To evaluate a full checkpoint instead, add `--full-checkpoint`.
+
+## Training
 
 ```bash
-python3 eval.py --dataset nyudv2 --backbone large --data-root /path/to/NYUDv2
+python3 train.py --dataset nyudv2 --backbone large --data-root "$NYUDV2_ROOT"
+python3 train.py --dataset scannet --backbone large --data-root "$SCANNET_ROOT"
+python3 train.py --dataset cityscapes --backbone large --data-root "$CITYSCAPES_ROOT"
 ```
 
-## Training And Fine-Tuning
-
-Train or fine-tune from a config:
+Fine-tune from released weights:
 
 ```bash
-python3 train.py --dataset nyudv2 --backbone large --data-root /path/to/NYUDv2
-python3 train.py --dataset scannet --backbone base --data-root /path/to/scannet
-python3 train.py --dataset cityscapes --backbone large --data-root /path/to/cityscapes
-```
-
-Initialize fine-tuning from released weights:
-
-```bash
-python3 train.py --dataset nyudv2 --backbone large --resume auto
-```
-
-Resume from an optional full training checkpoint:
-
-```bash
-python3 train.py --dataset nyudv2 --backbone large --resume auto --full-checkpoint
-```
-
-Run the lower-level entry point directly:
-
-```bash
-python3 main.py --config configs/nyudv2/m2h_mx_l.yaml
-python3 main.py --config configs/nyudv2/m2h_mx_l.yaml --eval-only --resume weights/nyudv2/m2h_mx_l_nyudv2_weights.pt --no-eval-use-ema
+python3 train.py --dataset nyudv2 --backbone large --data-root "$NYUDV2_ROOT" --resume auto
 ```
 
 ## Configs
-
-Public configs use the `m2h_mx` package and naming convention:
 
 ```text
 configs/nyudv2/m2h_mx_l.yaml
@@ -170,16 +142,6 @@ configs/nyudv2/m2h_mx_b.yaml
 configs/scannet/m2h_mx_l.yaml
 configs/scannet/m2h_mx_b.yaml
 configs/cityscapes/m2h_mx_l.yaml
-```
-
-Default output directories follow:
-
-```text
-outputs/nyudv2_m2h_mx_l
-outputs/nyudv2_m2h_mx_b
-outputs/scannet_m2h_mx_l
-outputs/scannet_m2h_mx_b
-outputs/cityscapes_m2h_mx_l
 ```
 
 ## Citation
