@@ -1,0 +1,29 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+outputs/
+wandb/
+*.log
+
+# Large model artifacts. Use Git LFS or external release assets.
+checkpoints/**/*.pt
+checkpoints/**/*.pth
+checkpoints/**/*.ckpt
+checkpoints/**/*.safetensors
+weights/**/*.pt
+weights/**/*.pth
+weights/**/*.ckpt
+weights/**/*.safetensors
+
+# Local raw datasets.
+m2h_mx/data/NYUDv2/images/
+m2h_mx/data/NYUDv2/depth/
+m2h_mx/data/NYUDv2/segmentation/
+m2h_mx/data/NYUDv2/edge/
+m2h_mx/data/NYUDv2/normals/
+m2h_mx/data/scannet/tasks/
+m2h_mx/data/cityscapes/

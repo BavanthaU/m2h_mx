@@ -1,0 +1,23 @@
+# Core PyTorch stack (install matching CUDA wheels as needed)
+torch>=2.1.0
+torchvision>=0.16.0
+torchaudio>=2.1.0
+
+# Model + ops dependencies
+timm>=0.9.12
+einops>=0.7.0
+mamba-ssm>=2.2.0
+mmcv>=2.1.0
+transformers>=4.37.0
+huggingface_hub>=0.23.0
+
+# Data / utils
+opencv-python>=4.8.0
+pillow>=9.5.0
+pyyaml>=6.0
+imageio>=2.31.0
+scipy>=1.10.0
+numpy>=1.23.0
+tqdm>=4.66.0
+wandb>=0.16.0
+kornia>=0.7.0
