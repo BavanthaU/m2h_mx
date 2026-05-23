@@ -184,9 +184,11 @@ outputs/cityscapes_m2h_mx_l
 
 ## Citation
 
+If you use this code, models, or results in your research, please consider citing our M2H-MX and Mono-Hydra++ papers.
+
 ```bibtex
 @misc{udugama2026m2hmxmultitaskdensevisual,
-  title={M2H-MX: Multi-Task Dense Visual Perception for Real-Time Monocular Spatial Understanding},
+  title={M2H-MX: Multi-Task Semantic and Geometric Perception for Real-Time Monocular 3D Scene Graph Construction},
   author={U. V. B. L. Udugama and George Vosselman and Francesco Nex},
   year={2026},
   eprint={2603.29236},
